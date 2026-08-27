@@ -96,3 +96,16 @@ create policy "items_owner"     on items     for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "relations_owner" on relations for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------- GRANTS ----------
+-- New Supabase projects grant these by default via ALTER DEFAULT PRIVILEGES,
+-- but that default can go missing (schema applied under a different role, a
+-- stray REVOKE, a restored table, ...). RLS policies alone don't help if the
+-- base table grant is missing: SELECT gets rejected before RLS ever filters
+-- rows, raising Postgres error 42501 (insufficient_privilege) instead of just
+-- returning an empty set. Make the grant explicit so it doesn't silently
+-- depend on project defaults.
+grant usage on schema public to authenticated, anon;
+
+grant select, insert, update, delete on items     to authenticated;
+grant select, insert, update, delete on relations to authenticated;
