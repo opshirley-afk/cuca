@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCaptureInput } from "./validation";
+import { parseCaptureInput, parseResolveInput } from "./validation";
 
 function formDataWithText(text: string | null) {
   const formData = new FormData();
@@ -20,5 +20,36 @@ describe("parseCaptureInput", () => {
 
     expect(empty.ok).toBe(false);
     expect(missing.ok).toBe(false);
+  });
+});
+
+function formDataForResolve(fields: { id?: string; type?: string; areas?: string[] }) {
+  const formData = new FormData();
+  if (fields.id !== undefined) formData.set("id", fields.id);
+  if (fields.type !== undefined) formData.set("type", fields.type);
+  for (const area of fields.areas ?? []) formData.append("areas", area);
+  return formData;
+}
+
+describe("parseResolveInput", () => {
+  it("accepts a valid id, type, and 1 area", () => {
+    const result = parseResolveInput(
+      formDataForResolve({ id: "abc-123", type: "task", areas: ["Financeiro"] }),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      id: "abc-123",
+      type: "task",
+      areas: ["Financeiro"],
+    });
+  });
+
+  it("rejects a type outside the fixed catalog", () => {
+    const result = parseResolveInput(
+      formDataForResolve({ id: "abc-123", type: "habit", areas: ["Financeiro"] }),
+    );
+
+    expect(result.ok).toBe(false);
   });
 });
