@@ -105,7 +105,11 @@ create policy "relations_owner" on relations for all
 -- rows, raising Postgres error 42501 (insufficient_privilege) instead of just
 -- returning an empty set. Make the grant explicit so it doesn't silently
 -- depend on project defaults.
-grant usage on schema public to authenticated, anon;
+--
+-- service_role is included too: it bypasses RLS, but bypassing RLS doesn't
+-- exempt it from needing the base table grant like any other role — a
+-- service-role script hits the same 42501 otherwise.
+grant usage on schema public to authenticated, anon, service_role;
 
-grant select, insert, update, delete on items     to authenticated;
-grant select, insert, update, delete on relations to authenticated;
+grant select, insert, update, delete on items     to authenticated, service_role;
+grant select, insert, update, delete on relations to authenticated, service_role;
