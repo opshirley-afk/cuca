@@ -69,11 +69,21 @@ export default async function Home() {
             {items.map((item) => (
               <li
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-black dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-black dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
               >
                 <span>{item.title}</span>
-                <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
-                  {TRIAGE_LABELS[item.triage_state] ?? item.triage_state}
+                <span className="flex flex-wrap items-center gap-1">
+                  {item.areas.map((area) => (
+                    <span
+                      key={area}
+                      className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    >
+                      {area}
+                    </span>
+                  ))}
+                  <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
+                    {TRIAGE_LABELS[item.triage_state] ?? item.triage_state}
+                  </span>
                 </span>
               </li>
             ))}

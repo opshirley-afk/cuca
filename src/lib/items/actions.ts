@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseCaptureInput } from "@/lib/items/validation";
+import { classifyCapture } from "@/lib/triage";
 
 export async function createItem(formData: FormData) {
   const parsed = parseCaptureInput(formData);
@@ -22,11 +23,15 @@ export async function createItem(formData: FormData) {
     redirect("/login");
   }
 
+  const triage = await classifyCapture(parsed.text);
+
   const { error } = await supabase.from("items").insert({
     user_id: user.id,
     title: parsed.text,
-    type: "note",
-    triage_state: "captured",
+    type: triage.type,
+    areas: triage.areas,
+    triage_state: triage.triage_state,
+    confidence: triage.confidence,
     format: "text",
     source: "quick_add",
   });

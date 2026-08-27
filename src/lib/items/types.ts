@@ -1,3 +1,7 @@
+// `Area` lives in lib/triage (the catalog's source of truth) — assigning
+// areas is triage's job, items just stores what it's given.
+import type { Area } from "@/lib/triage";
+
 // Mirrors the check constraints in schema.sql. Do not add a 6th type or a
 // new triage state without an explicit decision logged in CLAUDE.md.
 export type ItemType = "appointment" | "task" | "note" | "project" | "collection";
@@ -9,6 +13,7 @@ export type Item = {
   id: string;
   title: string;
   type: ItemType;
+  areas: Area[];
   triage_state: TriageState;
   created_at: string;
 };
