@@ -17,7 +17,7 @@ const TRIAGE_LABELS: Record<string, string> = {
 export function ItemRow({ item }: { item: Item }) {
   const needsClarification = item.triage_state === "needs_clarification";
   const typeLabel = TYPE_CATALOG.find((t) => t.code === item.type)?.label ?? item.type;
-  const dueAtLabel = formatDueAt(item.due_at);
+  const dueAtLabel = formatDueAt(item.due_at, item.all_day);
 
   return (
     <li

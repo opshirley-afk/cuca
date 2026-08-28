@@ -1,5 +1,5 @@
 import type { ItemType } from "@/lib/items/types";
-import { localToOffsetIso } from "@/lib/datetime";
+import { resolveDueAt } from "@/lib/datetime";
 import {
   CONFIDENCE_THRESHOLD,
   CROSS_CUTTING_AREAS,
@@ -39,18 +39,20 @@ export function validateTriageResponse(raw: unknown): TriageResult {
 
   // A malformed/missing due_at_local just becomes null -- it doesn't
   // invalidate an otherwise well-formed type/areas/confidence response.
-  const due_at = localToOffsetIso(typeof due_at_local === "string" ? due_at_local : null);
+  const { due_at, all_day } = resolveDueAt(typeof due_at_local === "string" ? due_at_local : null);
 
   // An "appointment" is defined (per the prompt's tie-break rule) as having
-  // both a date AND a time. One without a resolved due_at is self-
-  // contradictory -- surface it for a human rather than trust the guess.
-  const isContradictoryAppointment = type === "appointment" && due_at === null;
+  // both a date AND a time. No resolved due_at, or a due_at that only
+  // carries a date (all_day), is self-contradictory -- surface it for a
+  // human rather than trust the guess.
+  const isContradictoryAppointment = type === "appointment" && (due_at === null || all_day);
 
   return {
     type: type as ItemType,
     areas,
     confidence,
     due_at,
+    all_day,
     triage_state:
       confidence >= CONFIDENCE_THRESHOLD && !isContradictoryAppointment
         ? "triaged"

@@ -15,9 +15,13 @@ import { createCalendarEvent, deleteCalendarEvent } from "@/lib/google/calendar"
 export async function syncAppointmentToCalendar(
   supabase: SupabaseClient,
   userId: string,
-  item: { id: string; title: string; due_at: string | null },
+  item: { id: string; title: string; due_at: string | null; all_day: boolean },
 ): Promise<void> {
-  if (!item.due_at) {
+  // An appointment needs a genuine date+time. all_day means due_at is a
+  // midnight placeholder, not a real moment -- validate.ts's contradiction
+  // check should already keep this from reaching here as type='appointment',
+  // but guard it here too rather than trust that invariant blindly.
+  if (!item.due_at || item.all_day) {
     return;
   }
 

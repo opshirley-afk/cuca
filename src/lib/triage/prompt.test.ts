@@ -13,10 +13,12 @@ describe("buildTriagePrompt", () => {
     expect(system).toContain("15:00");
   });
 
-  it("asks for due_at_local in the expected shape", () => {
+  it("asks for due_at_local in the expected shape, with no fake time", () => {
     const { system } = buildTriagePrompt("ver isso depois");
 
     expect(system).toContain("due_at_local");
-    expect(system).toContain("YYYY-MM-DDTHH:mm");
+    expect(system).toContain('"YYYY-MM-DDTHH:mm"');
+    expect(system).toContain('"YYYY-MM-DD"'); // the bare-date shape, quoted separately from DDTHH:mm above
+    expect(system).not.toContain("23:59");
   });
 });

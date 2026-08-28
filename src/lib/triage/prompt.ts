@@ -38,9 +38,9 @@ ${areaLines}
 
 DUE DATE/TIME:
 Resolve relative expressions ("sexta-feira", "amanhã", "daqui a 2 horas") against the context
-above, local to ${TIMEZONE}. Return due_at_local as "YYYY-MM-DDTHH:mm" (24h), or null if the
-capture doesn't imply any date/time. If only a date is implied with no specific hour, use 23:59
-as the time.
+above, local to ${TIMEZONE}. Return due_at_local as "YYYY-MM-DDTHH:mm" (24h) when a specific
+hour is implied, or "YYYY-MM-DD" when only a date is implied with no specific hour -- never
+invent a time that wasn't implied. Return null if the capture doesn't imply any date/time.
 
 Return a confidence between 0 and 1 reflecting how sure you are of BOTH the type and the area(s).
 When genuinely unsure, still return your best guess — never omit type or areas — but reflect the

@@ -32,6 +32,7 @@ describe("classifyCapture", () => {
       triage_state: "triaged",
       confidence: 0.9,
       due_at: "2026-08-28T23:59:00-03:00",
+      all_day: false,
     });
   });
 
@@ -65,6 +66,7 @@ describe("classifyCapture", () => {
       triage_state: "needs_clarification",
       confidence: null,
       due_at: null,
+      all_day: false,
     });
   });
 
@@ -80,6 +82,7 @@ describe("classifyCapture", () => {
       triage_state: "needs_clarification",
       confidence: null,
       due_at: null,
+      all_day: false,
     });
   });
 });

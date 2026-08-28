@@ -7,7 +7,7 @@ import type { Item } from "@/lib/items/types";
 export async function listItems(supabase: SupabaseClient): Promise<Item[]> {
   const { data, error } = await supabase
     .from("items")
-    .select("id, title, type, areas, triage_state, due_at, created_at")
+    .select("id, title, type, areas, triage_state, due_at, all_day, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {

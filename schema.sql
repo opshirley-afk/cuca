@@ -35,6 +35,8 @@ create table if not exists items (
 
   -- schedule / deadline / recurrence
   due_at        timestamptz,          -- appointment: date+time | task/project: deadline
+                                       -- when all_day is true, due_at is local midnight
+                                       -- and only the date is meaningful
   recurrence    text,                 -- habit (e.g. 'weekly')
   priority      text check (priority in ('p1','p2','p3','p4')),
   google_event_id text,               -- appointment: Google Calendar event id
@@ -63,6 +65,10 @@ create index if not exists items_due_idx     on items(due_at);
 alter table items add column if not exists search_tsv tsvector
   generated always as (to_tsvector('portuguese', coalesce(title,'') || ' ' || coalesce(body,''))) stored;
 create index if not exists items_search_idx on items using gin(search_tsv);
+
+-- all_day distinguishes "date only" due_at from a genuine date+time; when
+-- true, due_at is local midnight and only the date is meaningful.
+alter table items add column if not exists all_day boolean not null default false;
 
 -- ---------- RELATIONS ----------
 create table if not exists relations (

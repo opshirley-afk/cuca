@@ -39,6 +39,7 @@ export async function createItem(formData: FormData) {
     triage_state: "captured",
     confidence: null,
     due_at: null,
+    all_day: false,
     format: "text",
     source: "quick_add",
   });
@@ -63,6 +64,7 @@ export async function createItem(formData: FormData) {
         triage_state: triage.triage_state,
         confidence: triage.confidence,
         due_at: triage.due_at,
+        all_day: triage.all_day,
       })
       .eq("id", id)
       .eq("user_id", user.id)
@@ -86,6 +88,7 @@ export async function createItem(formData: FormData) {
         id,
         title: parsed.text,
         due_at: triage.due_at,
+        all_day: triage.all_day,
       });
     }
   });
@@ -119,21 +122,25 @@ export async function resolveItem(formData: FormData) {
     })
     .eq("id", parsed.id)
     .eq("user_id", user.id)
-    // due_at/google_event_id aren't part of this form (only type/areas are
-    // editable here) -- select them back so we know whether this edit just
-    // turned the item into a syncable appointment.
-    .select("title, due_at, google_event_id")
+    // due_at/all_day/google_event_id aren't part of this form (only
+    // type/areas are editable here) -- select them back so we know whether
+    // this edit just turned the item into a syncable appointment.
+    .select("title, due_at, all_day, google_event_id")
     .single();
 
   if (error) {
     throw error;
   }
 
-  if (parsed.type === "appointment" && updated.due_at && !updated.google_event_id) {
+  // syncAppointmentToCalendar's own guard (due_at/all_day) decides whether
+  // this is actually a genuine appointment -- this call site only needs to
+  // gate on "did the edit produce an appointment" and idempotency.
+  if (parsed.type === "appointment" && !updated.google_event_id) {
     await syncAppointmentToCalendar(supabase, user.id, {
       id: parsed.id,
       title: updated.title,
       due_at: updated.due_at,
+      all_day: updated.all_day,
     });
   }
 

@@ -12,6 +12,9 @@ export type TriageResult = {
   // Offset-qualified ISO string (see lib/datetime.ts), or null when the
   // capture doesn't imply a date/time.
   due_at: string | null;
+  // True when due_at only carries a date (no real hour was implied) -- see
+  // lib/datetime.ts resolveDueAt. due_at is local midnight in that case.
+  all_day: boolean;
 };
 
 // What comes back from the model, before validation — deliberately untrusted
@@ -32,4 +35,5 @@ export const SAFE_FALLBACK: TriageResult = {
   triage_state: "needs_clarification",
   confidence: null,
   due_at: null,
+  all_day: false,
 };

@@ -16,18 +16,33 @@ describe("validateTriageResponse", () => {
       triage_state: "triaged",
       confidence: 0.9,
       due_at: null,
+      all_day: false,
     });
   });
 
-  it("converts a well-formed due_at_local into an offset ISO due_at", () => {
+  it("converts a well-formed due_at_local (with a time) into an offset ISO due_at", () => {
     const result = validateTriageResponse({
       type: "task",
       areas: ["Financeiro"],
       confidence: 0.9,
-      due_at_local: "2026-08-28T23:59",
+      due_at_local: "2026-08-28T14:00",
     });
 
-    expect(result.due_at).toBe("2026-08-28T23:59:00-03:00");
+    expect(result.due_at).toBe("2026-08-28T14:00:00-03:00");
+    expect(result.all_day).toBe(false);
+  });
+
+  it("converts a bare-date due_at_local into local midnight, marked all_day", () => {
+    const result = validateTriageResponse({
+      type: "task",
+      areas: ["Financeiro"],
+      confidence: 0.9,
+      due_at_local: "2026-08-28",
+    });
+
+    expect(result.due_at).toBe("2026-08-28T00:00:00-03:00");
+    expect(result.all_day).toBe(true);
+    expect(result.triage_state).toBe("triaged"); // a date-only deadline is a fine, unambiguous task
   });
 
   it("drops a malformed due_at_local to null without invalidating the rest", () => {
@@ -79,6 +94,7 @@ describe("validateTriageResponse", () => {
       triage_state: "needs_clarification",
       confidence: 0.4,
       due_at: null,
+      all_day: false,
     });
   });
 
@@ -95,7 +111,23 @@ describe("validateTriageResponse", () => {
     expect(result.triage_state).toBe("needs_clarification");
   });
 
-  it("accepts a confident appointment with a resolved due_at", () => {
+  it("forces needs_clarification for an appointment with only a date, no time", () => {
+    // Regression case: a bare date used to get a fake 23:59 and slip through
+    // as a confident, triaged appointment -- now all_day catches it.
+    const result = validateTriageResponse({
+      type: "appointment",
+      areas: ["Carreira"],
+      confidence: 0.95,
+      due_at_local: "2026-08-28",
+    });
+
+    expect(result.type).toBe("appointment");
+    expect(result.due_at).toBe("2026-08-28T00:00:00-03:00");
+    expect(result.all_day).toBe(true);
+    expect(result.triage_state).toBe("needs_clarification");
+  });
+
+  it("accepts a confident appointment with a resolved date+time due_at", () => {
     const result = validateTriageResponse({
       type: "appointment",
       areas: ["Carreira"],
@@ -105,6 +137,7 @@ describe("validateTriageResponse", () => {
 
     expect(result.triage_state).toBe("triaged");
     expect(result.due_at).toBe("2026-08-28T14:00:00-03:00");
+    expect(result.all_day).toBe(false);
   });
 
   it("falls back to the safe default on structurally invalid output", () => {
@@ -114,6 +147,7 @@ describe("validateTriageResponse", () => {
       triage_state: "needs_clarification",
       confidence: null,
       due_at: null,
+      all_day: false,
     };
 
     expect(validateTriageResponse(null)).toEqual(fallback);
