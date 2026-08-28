@@ -4,6 +4,7 @@ import { signOut } from "@/lib/supabase/actions";
 import { createItem } from "@/lib/items/actions";
 import { listItems } from "@/lib/items/queries";
 import { ItemRow } from "@/components/ItemRow";
+import { PendingPoller } from "@/components/PendingPoller";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -18,10 +19,13 @@ export default async function Home() {
   }
 
   const items = await listItems(supabase);
+  const hasPending = items.some((item) => item.triage_state === "captured");
 
   return (
     <div className="flex flex-1 justify-center bg-zinc-50 px-6 py-10 font-sans dark:bg-black">
       <main className="flex w-full max-w-md flex-col gap-6">
+        <PendingPoller pending={hasPending} />
+
         <header className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-black dark:text-zinc-50">
