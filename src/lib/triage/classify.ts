@@ -22,6 +22,9 @@ export async function classifyCapture(text: string): Promise<TriageResult> {
       model: MODEL,
       instructions: prompt.system,
       input: prompt.user,
+      // Classification is a simple, low-stakes task -- don't pay for deep
+      // reasoning on it. Cuts latency substantially for gpt-5-mini.
+      reasoning: { effort: "minimal" },
       text: {
         format: {
           type: "json_schema",

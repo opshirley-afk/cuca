@@ -29,6 +29,19 @@ describe("classifyCapture", () => {
     });
   });
 
+  it("constrains reasoning effort so classification stays fast", async () => {
+    mockCreate.mockResolvedValue({
+      output_text: JSON.stringify({ type: "task", areas: ["Financeiro"], confidence: 0.9 }),
+    });
+
+    const { classifyCapture } = await import("./classify");
+    await classifyCapture("pagar boleto até sexta");
+
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ reasoning: { effort: "minimal" } }),
+    );
+  });
+
   it("falls back to the safe default when the SDK call fails", async () => {
     mockCreate.mockRejectedValue(new Error("network error"));
 
