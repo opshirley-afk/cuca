@@ -9,6 +9,9 @@ export type TriageResult = {
   areas: Area[];
   triage_state: TriageState;
   confidence: number | null;
+  // Offset-qualified ISO string (see lib/datetime.ts), or null when the
+  // capture doesn't imply a date/time.
+  due_at: string | null;
 };
 
 // What comes back from the model, before validation — deliberately untrusted
@@ -18,6 +21,7 @@ export type RawTriageResponse = {
   type?: unknown;
   areas?: unknown;
   confidence?: unknown;
+  due_at_local?: unknown;
 };
 
 // The single fallback shape for every failure mode (engine error, malformed
@@ -27,4 +31,5 @@ export const SAFE_FALLBACK: TriageResult = {
   areas: [],
   triage_state: "needs_clarification",
   confidence: null,
+  due_at: null,
 };

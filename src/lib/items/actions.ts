@@ -37,6 +37,7 @@ export async function createItem(formData: FormData) {
     areas: [],
     triage_state: "captured",
     confidence: null,
+    due_at: null,
     format: "text",
     source: "quick_add",
   });
@@ -60,6 +61,7 @@ export async function createItem(formData: FormData) {
         areas: triage.areas,
         triage_state: triage.triage_state,
         confidence: triage.confidence,
+        due_at: triage.due_at,
       })
       .eq("id", id)
       .eq("user_id", user.id)

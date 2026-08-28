@@ -15,7 +15,10 @@ export const RESPONSE_SCHEMA = {
       maxItems: 2,
     },
     confidence: { type: "number", minimum: 0, maximum: 1 },
+    // Optionality is expressed via the null union, not by omitting from
+    // `required` -- strict mode requires every property listed either way.
+    due_at_local: { type: ["string", "null"] },
   },
-  required: ["type", "areas", "confidence"],
+  required: ["type", "areas", "confidence", "due_at_local"],
   additionalProperties: false,
 } as const;

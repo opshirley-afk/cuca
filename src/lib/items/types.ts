@@ -15,5 +15,6 @@ export type Item = {
   type: ItemType;
   areas: Area[];
   triage_state: TriageState;
+  due_at: string | null;
   created_at: string;
 };

@@ -1,4 +1,5 @@
 import type { ItemType } from "@/lib/items/types";
+import { localToOffsetIso } from "@/lib/datetime";
 import {
   CONFIDENCE_THRESHOLD,
   CROSS_CUTTING_AREAS,
@@ -22,7 +23,7 @@ export function validateTriageResponse(raw: unknown): TriageResult {
     return SAFE_FALLBACK;
   }
 
-  const { type, areas, confidence } = raw as RawTriageResponse;
+  const { type, areas, confidence, due_at_local } = raw as RawTriageResponse;
 
   if (typeof type !== "string" || !VALID_TYPES.includes(type as ItemType)) {
     return SAFE_FALLBACK;
@@ -36,11 +37,24 @@ export function validateTriageResponse(raw: unknown): TriageResult {
     return SAFE_FALLBACK;
   }
 
+  // A malformed/missing due_at_local just becomes null -- it doesn't
+  // invalidate an otherwise well-formed type/areas/confidence response.
+  const due_at = localToOffsetIso(typeof due_at_local === "string" ? due_at_local : null);
+
+  // An "appointment" is defined (per the prompt's tie-break rule) as having
+  // both a date AND a time. One without a resolved due_at is self-
+  // contradictory -- surface it for a human rather than trust the guess.
+  const isContradictoryAppointment = type === "appointment" && due_at === null;
+
   return {
     type: type as ItemType,
     areas,
     confidence,
-    triage_state: confidence >= CONFIDENCE_THRESHOLD ? "triaged" : "needs_clarification",
+    due_at,
+    triage_state:
+      confidence >= CONFIDENCE_THRESHOLD && !isContradictoryAppointment
+        ? "triaged"
+        : "needs_clarification",
   };
 }
 

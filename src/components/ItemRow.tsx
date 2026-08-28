@@ -1,4 +1,5 @@
 import { TYPE_CATALOG, AREA_CATALOG } from "@/lib/triage";
+import { formatDueAt } from "@/lib/datetime";
 import { resolveItem, deleteItem } from "@/lib/items/actions";
 import type { Item } from "@/lib/items/types";
 
@@ -16,6 +17,7 @@ const TRIAGE_LABELS: Record<string, string> = {
 export function ItemRow({ item }: { item: Item }) {
   const needsClarification = item.triage_state === "needs_clarification";
   const typeLabel = TYPE_CATALOG.find((t) => t.code === item.type)?.label ?? item.type;
+  const dueAtLabel = formatDueAt(item.due_at);
 
   return (
     <li
@@ -40,6 +42,11 @@ export function ItemRow({ item }: { item: Item }) {
                 {area}
               </span>
             ))}
+            {dueAtLabel && (
+              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                📅 {dueAtLabel}
+              </span>
+            )}
             <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
               {TRIAGE_LABELS[item.triage_state] ?? item.triage_state}
             </span>

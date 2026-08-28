@@ -15,7 +15,12 @@ describe("classifyCapture", () => {
 
   it("returns the validated result on a well-formed response", async () => {
     mockCreate.mockResolvedValue({
-      output_text: JSON.stringify({ type: "task", areas: ["Financeiro"], confidence: 0.9 }),
+      output_text: JSON.stringify({
+        type: "task",
+        areas: ["Financeiro"],
+        confidence: 0.9,
+        due_at_local: "2026-08-28T23:59",
+      }),
     });
 
     const { classifyCapture } = await import("./classify");
@@ -26,12 +31,18 @@ describe("classifyCapture", () => {
       areas: ["Financeiro"],
       triage_state: "triaged",
       confidence: 0.9,
+      due_at: "2026-08-28T23:59:00-03:00",
     });
   });
 
   it("constrains reasoning effort so classification stays fast", async () => {
     mockCreate.mockResolvedValue({
-      output_text: JSON.stringify({ type: "task", areas: ["Financeiro"], confidence: 0.9 }),
+      output_text: JSON.stringify({
+        type: "task",
+        areas: ["Financeiro"],
+        confidence: 0.9,
+        due_at_local: null,
+      }),
     });
 
     const { classifyCapture } = await import("./classify");
@@ -53,6 +64,7 @@ describe("classifyCapture", () => {
       areas: [],
       triage_state: "needs_clarification",
       confidence: null,
+      due_at: null,
     });
   });
 
@@ -67,6 +79,7 @@ describe("classifyCapture", () => {
       areas: [],
       triage_state: "needs_clarification",
       confidence: null,
+      due_at: null,
     });
   });
 });
