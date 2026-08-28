@@ -79,6 +79,17 @@ create table if not exists relations (
 create index if not exists relations_from_idx on relations(from_id);
 create index if not exists relations_to_idx   on relations(to_id);
 
+-- ---------- GOOGLE TOKENS ----------
+-- One row per user (this app has a single real user, but scoped like
+-- everything else for consistency). Holds the OAuth refresh token used to
+-- create Calendar events for 'appointment' items -- see lib/google.
+create table if not exists google_tokens (
+  user_id       uuid primary key references auth.users(id) on delete cascade,
+  refresh_token text not null,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
 -- ---------- updated_at trigger ----------
 create or replace function set_updated_at() returns trigger as $$
 begin new.updated_at = now(); return new; end;
@@ -88,13 +99,20 @@ drop trigger if exists items_updated_at on items;
 create trigger items_updated_at before update on items
   for each row execute function set_updated_at();
 
--- ---------- RLS (each user sees only their own) ----------
-alter table items     enable row level security;
-alter table relations enable row level security;
+drop trigger if exists google_tokens_updated_at on google_tokens;
+create trigger google_tokens_updated_at before update on google_tokens
+  for each row execute function set_updated_at();
 
-create policy "items_owner"     on items     for all
+-- ---------- RLS (each user sees only their own) ----------
+alter table items         enable row level security;
+alter table relations     enable row level security;
+alter table google_tokens enable row level security;
+
+create policy "items_owner"         on items         for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "relations_owner" on relations for all
+create policy "relations_owner"     on relations     for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "google_tokens_owner" on google_tokens for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ---------- GRANTS ----------
@@ -111,5 +129,6 @@ create policy "relations_owner" on relations for all
 -- service-role script hits the same 42501 otherwise.
 grant usage on schema public to authenticated, anon, service_role;
 
-grant select, insert, update, delete on items     to authenticated, service_role;
-grant select, insert, update, delete on relations to authenticated, service_role;
+grant select, insert, update, delete on items         to authenticated, service_role;
+grant select, insert, update, delete on relations     to authenticated, service_role;
+grant select, insert, update, delete on google_tokens to authenticated, service_role;

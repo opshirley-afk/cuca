@@ -5,6 +5,7 @@ import { createItem } from "@/lib/items/actions";
 import { listItems } from "@/lib/items/queries";
 import { ItemRow } from "@/components/ItemRow";
 import { PendingPoller } from "@/components/PendingPoller";
+import { isGoogleCalendarConnected } from "@/lib/google/queries";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -20,6 +21,7 @@ export default async function Home() {
 
   const items = await listItems(supabase);
   const hasPending = items.some((item) => item.triage_state === "captured");
+  const googleConnected = await isGoogleCalendarConnected(supabase, user.id);
 
   return (
     <div className="flex flex-1 justify-center bg-zinc-50 px-6 py-10 font-sans dark:bg-black">
@@ -42,6 +44,15 @@ export default async function Home() {
             </button>
           </form>
         </header>
+
+        {!googleConnected && (
+          <a
+            href="/api/auth/google"
+            className="text-xs font-medium text-zinc-500 underline hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+          >
+            Conectar Google Calendar
+          </a>
+        )}
 
         <form action={createItem} className="flex gap-2">
           <input
