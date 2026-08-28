@@ -52,3 +52,34 @@ export async function exchangeCodeForTokens(code: string): Promise<{ refreshToke
     return null;
   }
 }
+
+// Exchanges a stored refresh token for a short-lived access token. Same
+// never-throw contract as exchangeCodeForTokens -- called on every Calendar
+// API call (no caching), so any failure here just means "skip the sync".
+export async function refreshAccessToken(refreshToken: string): Promise<string | null> {
+  try {
+    const response = await fetch(TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        refresh_token: refreshToken,
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        grant_type: "refresh_token",
+      }),
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json()) as { access_token?: unknown };
+    if (typeof data.access_token !== "string" || !data.access_token) {
+      return null;
+    }
+
+    return data.access_token;
+  } catch {
+    return null;
+  }
+}

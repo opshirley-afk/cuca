@@ -79,3 +79,51 @@ describe("exchangeCodeForTokens", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("refreshAccessToken", () => {
+  const originalEnv = { ...process.env };
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    Object.assign(process.env, ENV);
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("returns the access token on a well-formed response", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ access_token: "an-access-token", expires_in: 3600 }),
+    }) as unknown as typeof fetch;
+
+    const { refreshAccessToken } = await import("./oauth");
+    const result = await refreshAccessToken("a-refresh-token");
+
+    expect(result).toBe("an-access-token");
+  });
+
+  it("returns null on a non-ok response instead of throwing", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "invalid_grant" }),
+    }) as unknown as typeof fetch;
+
+    const { refreshAccessToken } = await import("./oauth");
+    const result = await refreshAccessToken("a-refresh-token");
+
+    expect(result).toBeNull();
+  });
+
+  it("returns null on a network failure instead of throwing", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error("network error")) as unknown as typeof fetch;
+
+    const { refreshAccessToken } = await import("./oauth");
+    const result = await refreshAccessToken("a-refresh-token");
+
+    expect(result).toBeNull();
+  });
+});

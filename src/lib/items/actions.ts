@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseCaptureInput, parseResolveInput, parseDeleteInput } from "@/lib/items/validation";
 import { classifyCapture } from "@/lib/triage";
+import { syncAppointmentToCalendar, deleteCalendarEventForItem } from "@/lib/google/sync";
 
 export async function createItem(formData: FormData) {
   const parsed = parseCaptureInput(formData);
@@ -54,7 +55,7 @@ export async function createItem(formData: FormData) {
   after(async () => {
     const triage = await classifyCapture(parsed.text); // never throws
 
-    const { error: updateError } = await supabase
+    const { data: updated, error: updateError } = await supabase
       .from("items")
       .update({
         type: triage.type,
@@ -69,10 +70,23 @@ export async function createItem(formData: FormData) {
       // (resolveItem always sets triage_state to 'triaged'), this late write
       // becomes a no-op instead of clobbering their choice. validateTriageResponse
       // never itself produces 'captured', so this cleanly means "untouched".
-      .eq("triage_state", "captured");
+      .eq("triage_state", "captured")
+      // .select() so we can tell whether the race guard above actually let
+      // this write through -- only sync to Calendar if it did.
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("background classification update failed", updateError);
+      return;
+    }
+
+    if (updated && triage.type === "appointment") {
+      await syncAppointmentToCalendar(supabase, user.id, {
+        id,
+        title: parsed.text,
+        due_at: triage.due_at,
+      });
     }
   });
 }
@@ -96,7 +110,7 @@ export async function resolveItem(formData: FormData) {
     redirect("/login");
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("items")
     .update({
       type: parsed.type,
@@ -104,10 +118,23 @@ export async function resolveItem(formData: FormData) {
       triage_state: "triaged",
     })
     .eq("id", parsed.id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    // due_at/google_event_id aren't part of this form (only type/areas are
+    // editable here) -- select them back so we know whether this edit just
+    // turned the item into a syncable appointment.
+    .select("title, due_at, google_event_id")
+    .single();
 
   if (error) {
     throw error;
+  }
+
+  if (parsed.type === "appointment" && updated.due_at && !updated.google_event_id) {
+    await syncAppointmentToCalendar(supabase, user.id, {
+      id: parsed.id,
+      title: updated.title,
+      due_at: updated.due_at,
+    });
   }
 
   revalidatePath("/");
@@ -131,6 +158,15 @@ export async function deleteItem(formData: FormData) {
     redirect("/login");
   }
 
+  // Look up the event id before deleting -- once the row is gone there's
+  // nowhere left to read it from.
+  const { data: existing } = await supabase
+    .from("items")
+    .select("google_event_id")
+    .eq("id", parsed.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
   const { error } = await supabase
     .from("items")
     .delete()
@@ -139,6 +175,11 @@ export async function deleteItem(formData: FormData) {
 
   if (error) {
     throw error;
+  }
+
+  if (existing?.google_event_id) {
+    // Best-effort -- the item is already gone from the app either way.
+    await deleteCalendarEventForItem(supabase, user.id, existing.google_event_id);
   }
 
   revalidatePath("/");

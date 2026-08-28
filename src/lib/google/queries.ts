@@ -19,3 +19,23 @@ export async function isGoogleCalendarConnected(
 
   return data !== null;
 }
+
+// Same pattern as isGoogleCalendarConnected. Returns null both when the user
+// has no stored token and on any query error -- callers treat "no refresh
+// token" as "nothing to sync", not as a failure worth throwing over.
+export async function getRefreshToken(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("google_tokens")
+    .select("refresh_token")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error || data === null) {
+    return null;
+  }
+
+  return data.refresh_token as string;
+}
