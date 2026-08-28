@@ -1,5 +1,5 @@
 import { TYPE_CATALOG, AREA_CATALOG } from "@/lib/triage";
-import { resolveItem } from "@/lib/items/actions";
+import { resolveItem, deleteItem } from "@/lib/items/actions";
 import type { Item } from "@/lib/items/types";
 
 const TRIAGE_LABELS: Record<string, string> = {
@@ -81,12 +81,21 @@ export function ItemRow({ item }: { item: Item }) {
             ))}
           </fieldset>
 
-          <button
-            type="submit"
-            className="self-start rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-50 dark:text-black dark:hover:bg-zinc-200"
-          >
-            Confirmar
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              className="self-start rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-50 dark:text-black dark:hover:bg-zinc-200"
+            >
+              Confirmar
+            </button>
+            <button
+              type="submit"
+              formAction={deleteItem}
+              className="self-start text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+            >
+              Excluir
+            </button>
+          </div>
         </form>
       </details>
     </li>

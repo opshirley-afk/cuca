@@ -50,3 +50,16 @@ export function parseResolveInput(formData: FormData): ParsedResolve {
 
   return { ok: true, id, type: type as ItemType, areas: areas as Area[] };
 }
+
+// Deletes an item. Same pure, form-data-in/result-out shape as the other
+// parse*Input functions -- just needs a valid id.
+export type ParsedDelete = { ok: true; id: string } | { ok: false; error: string };
+
+export function parseDeleteInput(formData: FormData): ParsedDelete {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { ok: false, error: "Item inválido." };
+  }
+
+  return { ok: true, id };
+}

@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { parseCaptureInput, parseResolveInput } from "@/lib/items/validation";
+import { parseCaptureInput, parseResolveInput, parseDeleteInput } from "@/lib/items/validation";
 import { classifyCapture } from "@/lib/triage";
 
 export async function createItem(formData: FormData) {
@@ -101,6 +101,37 @@ export async function resolveItem(formData: FormData) {
       areas: parsed.areas,
       triage_state: "triaged",
     })
+    .eq("id", parsed.id)
+    .eq("user_id", user.id);
+
+  if (error) {
+    throw error;
+  }
+
+  revalidatePath("/");
+}
+
+// Hard delete -- no archive/trash for now (only projects/collections get a
+// soft-retire path, via archived_at, per CLAUDE.md; that's a separate story).
+export async function deleteItem(formData: FormData) {
+  const parsed = parseDeleteInput(formData);
+  if (!parsed.ok) {
+    // Same posture as the other actions: no inline error UI yet.
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const { error } = await supabase
+    .from("items")
+    .delete()
     .eq("id", parsed.id)
     .eq("user_id", user.id);
 

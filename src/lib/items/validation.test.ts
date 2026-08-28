@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCaptureInput, parseResolveInput } from "./validation";
+import { parseCaptureInput, parseResolveInput, parseDeleteInput } from "./validation";
 
 function formDataWithText(text: string | null) {
   const formData = new FormData();
@@ -49,6 +49,26 @@ describe("parseResolveInput", () => {
     const result = parseResolveInput(
       formDataForResolve({ id: "abc-123", type: "habit", areas: ["Financeiro"] }),
     );
+
+    expect(result.ok).toBe(false);
+  });
+});
+
+function formDataWithId(id: string | null) {
+  const formData = new FormData();
+  if (id !== null) formData.set("id", id);
+  return formData;
+}
+
+describe("parseDeleteInput", () => {
+  it("accepts a valid id", () => {
+    const result = parseDeleteInput(formDataWithId("abc-123"));
+
+    expect(result).toEqual({ ok: true, id: "abc-123" });
+  });
+
+  it("rejects a missing id", () => {
+    const result = parseDeleteInput(formDataWithId(null));
 
     expect(result.ok).toBe(false);
   });
